@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from 'react';
 
 export type RecordingState = 'idle' | 'recording' | 'paused' | 'processing' | 'done';
 
-const MAX_DURATION_MS = 2 * 60 * 60 * 1000; // 2 hours
+const MAX_DURATION_MS = 4 * 60 * 60 * 1000; // 4 hours
 
 export const useAudioRecorder = () => {
   const [state, setState] = useState<RecordingState>('idle');
