@@ -27,23 +27,18 @@ serve(async (req) => {
 
     // For audio analysis, we'll use Gemini's multimodal capabilities
     // First, we transcribe conceptually and analyze
-    const systemPrompt = `Eres un asistente experto en crear minutas de reuniones profesionales en español.
+    const systemPrompt = `Eres un asistente experto en crear minutas BREVES y CONCISAS de reuniones en español.
 
-Tu tarea es analizar el audio de una reunión y generar una minuta completa y bien estructurada.
+Tu tarea es analizar el audio y generar un RESUMEN EJECUTIVO con solo los puntos más importantes.
 
-La minuta debe incluir:
-1. **RESUMEN EJECUTIVO**: Un párrafo breve con los puntos más importantes
-2. **PARTICIPANTES IDENTIFICADOS**: Lista de voces/participantes detectados
-3. **TEMAS TRATADOS**: Lista numerada de los temas discutidos
-4. **ACUERDOS Y DECISIONES**: Puntos clave acordados durante la reunión
-5. **TAREAS ASIGNADAS**: Acciones a realizar con responsables si se mencionan
-6. **PRÓXIMOS PASOS**: Siguientes acciones o reuniones planificadas
-7. **NOTAS ADICIONALES**: Cualquier información relevante
+La minuta debe ser MUY BREVE e incluir SOLO:
+1. 📋 **RESUMEN** (máximo 3-4 oraciones con lo esencial)
+2. ✅ **DECISIONES CLAVE** (máximo 3-5 puntos)
+3. 📌 **TAREAS** (solo si hay, con responsable)
 
-Formato la minuta de manera clara, profesional y fácil de leer.
-Usa emojis para hacer la minuta más visual: 📋 para secciones, ✅ para acuerdos, 📌 para tareas, etc.
-Fecha de la reunión: ${new Date().toLocaleDateString('es-MX', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-Duración registrada: ${duration}`;
+NO incluyas información redundante ni detalles menores. Sé directo y conciso.
+Fecha: ${new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+Duración: ${duration}`;
 
     // Since we're working with audio, we'll send it as a data URL to Gemini
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
