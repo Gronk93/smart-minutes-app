@@ -58,13 +58,20 @@ export const WhatsAppForm = ({ minutes, className }: WhatsAppFormProps) => {
     setSending(false);
     setSent(true);
 
-    // Open WhatsApp
-    window.open(whatsappUrl, '_blank');
-
     toast({
       title: "¡Listo!",
-      description: "Se abrirá WhatsApp con tu minuta lista para enviar.",
+      description: "WhatsApp se abrirá en una nueva pestaña.",
     });
+
+    // Use direct navigation instead of window.open to avoid popup blockers
+    // Create a link and click it
+    const link = document.createElement('a');
+    link.href = whatsappUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
