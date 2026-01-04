@@ -1,0 +1,4 @@
+project_id = "edqbjivllbkdgsjepaqy"
+
+[functions.analyze-meeting]
+verify_jwt = false
