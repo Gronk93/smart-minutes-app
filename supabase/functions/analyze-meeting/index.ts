@@ -12,7 +12,8 @@ serve(async (req) => {
   }
 
   try {
-    const { audio, duration } = await req.json();
+    const body = await req.json();
+    const { audio, duration, meetingName, meetingDate } = body;
 
     if (!audio) {
       throw new Error("No audio data provided");
@@ -26,7 +27,9 @@ serve(async (req) => {
     }
 
     // For audio analysis, we'll use Gemini's multimodal capabilities
-    // First, we transcribe conceptually and analyze
+    const name = meetingName || 'Reunión';
+    const date = meetingDate || new Date().toLocaleDateString('es-MX');
+    
     const systemPrompt = `Eres un asistente experto en crear minutas BREVES y CONCISAS de reuniones en español.
 
 Tu tarea es analizar el audio y generar un RESUMEN EJECUTIVO con solo los puntos más importantes.
@@ -37,7 +40,8 @@ La minuta debe ser MUY BREVE e incluir SOLO:
 3. 📌 **TAREAS** (solo si hay, con responsable)
 
 NO incluyas información redundante ni detalles menores. Sé directo y conciso.
-Fecha: ${new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+Reunión: ${name}
+Fecha: ${date}
 Duración: ${duration}`;
 
     // Since we're working with audio, we'll send it as a data URL to Gemini

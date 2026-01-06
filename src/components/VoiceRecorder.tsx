@@ -1,14 +1,22 @@
 import { useState } from 'react';
-import { Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { Loader2, RotateCcw, Sparkles, Calendar, FileText } from 'lucide-react';
 import { useAudioRecorder } from '@/hooks/useAudioRecorder';
 import { RecordButton } from './RecordButton';
 import { AudioWaveform } from './AudioWaveform';
 import { Timer } from './Timer';
 import { MeetingMinutes } from './MeetingMinutes';
-import { WhatsAppForm } from './WhatsAppForm';
+import { SendOptionsForm } from './SendOptionsForm';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+
+const formatDate = (date: Date): string => {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}-${month}-${year}`;
+};
 
 export const VoiceRecorder = () => {
   const {
@@ -25,10 +33,26 @@ export const VoiceRecorder = () => {
   } = useAudioRecorder();
 
   const [minutes, setMinutes] = useState<string | null>(null);
+  const [meetingName, setMeetingName] = useState('');
+  const [recordingDate, setRecordingDate] = useState<string>('');
   const { toast } = useToast();
+
+  const handleStartRecording = () => {
+    setRecordingDate(formatDate(new Date()));
+    startRecording();
+  };
 
   const handleAnalyze = async () => {
     if (!audioBlob) return;
+
+    if (!meetingName.trim()) {
+      toast({
+        title: "Nombre requerido",
+        description: "Por favor ingresa un nombre para la reunión.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     setState('processing');
 
@@ -48,6 +72,8 @@ export const VoiceRecorder = () => {
         body: { 
           audio: base64Audio,
           duration: formatDuration(duration),
+          meetingName: meetingName.trim(),
+          meetingDate: recordingDate,
         }
       });
 
@@ -78,12 +104,15 @@ export const VoiceRecorder = () => {
   const handleReset = () => {
     resetRecording();
     setMinutes(null);
+    setMeetingName('');
+    setRecordingDate('');
   };
 
   const isRecording = state === 'recording';
   const isProcessing = state === 'processing';
   const isDone = state === 'done';
   const hasRecording = audioBlob !== null && state === 'idle';
+  const isIdle = state === 'idle' && !audioBlob;
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-8">
@@ -104,6 +133,14 @@ export const VoiceRecorder = () => {
           </span>
         </div>
 
+        {/* Date Display - shown when recording or has recording */}
+        {(isRecording || hasRecording) && recordingDate && (
+          <div className="flex items-center justify-center gap-2 text-muted-foreground">
+            <Calendar className="w-4 h-4" />
+            <span className="text-sm font-medium">Fecha: {recordingDate}</span>
+          </div>
+        )}
+
         {/* Timer */}
         <Timer 
           duration={formatDuration(duration)} 
@@ -114,13 +151,42 @@ export const VoiceRecorder = () => {
         {/* Waveform */}
         <AudioWaveform isActive={isRecording} className="justify-center" />
 
-        {/* Record Button */}
-        {!hasRecording && !isDone && (
+        {/* Record Button - only show when idle and no recording */}
+        {isIdle && (
           <div className="flex justify-center">
             <RecordButton 
               state={state}
-              onStart={startRecording}
+              onStart={handleStartRecording}
               onStop={stopRecording}
+            />
+          </div>
+        )}
+
+        {/* Stop Button while recording */}
+        {isRecording && (
+          <div className="flex justify-center">
+            <RecordButton 
+              state={state}
+              onStart={handleStartRecording}
+              onStop={stopRecording}
+            />
+          </div>
+        )}
+
+        {/* Meeting Name Input - shown after recording is done */}
+        {hasRecording && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 justify-center text-muted-foreground mb-2">
+              <FileText className="w-4 h-4" />
+              <span className="text-sm font-medium">Nombre de la reunión</span>
+            </div>
+            <Input
+              type="text"
+              placeholder="Ej: Cierre Trimestral, Junta Directiva..."
+              value={meetingName}
+              onChange={(e) => setMeetingName(e.target.value)}
+              className="text-center text-lg h-12"
+              maxLength={100}
             />
           </div>
         )}
@@ -132,6 +198,7 @@ export const VoiceRecorder = () => {
               onClick={handleAnalyze}
               size="lg"
               className="gap-2 px-8"
+              disabled={!meetingName.trim()}
             >
               <Sparkles className="w-5 h-5" />
               Generar Minuta con IA
@@ -166,10 +233,10 @@ export const VoiceRecorder = () => {
         )}
 
         {/* Instructions */}
-        {!isRecording && !hasRecording && !isDone && (
+        {isIdle && (
           <p className="text-sm text-muted-foreground max-w-sm mx-auto">
             Presiona el botón para iniciar la grabación de tu reunión. 
-            Puedes grabar hasta 2 horas de audio.
+            Puedes grabar hasta 4 horas de audio.
           </p>
         )}
       </div>
@@ -178,7 +245,11 @@ export const VoiceRecorder = () => {
       {isDone && minutes && (
         <div className="space-y-6">
           <MeetingMinutes content={minutes} />
-          <WhatsAppForm minutes={minutes} />
+          <SendOptionsForm 
+            minutes={minutes} 
+            meetingName={meetingName}
+            meetingDate={recordingDate}
+          />
           
           <div className="text-center">
             <Button
