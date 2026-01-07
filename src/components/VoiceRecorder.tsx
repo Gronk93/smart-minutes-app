@@ -57,20 +57,26 @@ export const VoiceRecorder = () => {
     setState('processing');
 
     try {
-      // Convert blob to base64
-      const reader = new FileReader();
-      const base64Promise = new Promise<string>((resolve) => {
-        reader.onloadend = () => {
-          const base64 = reader.result as string;
-          resolve(base64.split(',')[1]);
-        };
-      });
-      reader.readAsDataURL(audioBlob);
-      const base64Audio = await base64Promise;
+      // Generate unique filename
+      const fileName = `audio_${Date.now()}_${Math.random().toString(36).substring(7)}.webm`;
+      
+      // Upload audio to Supabase Storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('recordings')
+        .upload(fileName, audioBlob, {
+          contentType: 'audio/webm',
+          upsert: false
+        });
 
+      if (uploadError) {
+        console.error('Upload error:', uploadError);
+        throw new Error('Error al subir el audio');
+      }
+
+      // Call edge function with the storage path
       const { data, error: fnError } = await supabase.functions.invoke('analyze-meeting', {
         body: { 
-          audio: base64Audio,
+          audioPath: uploadData.path,
           duration: formatDuration(duration),
           meetingName: meetingName.trim(),
           meetingDate: recordingDate,
@@ -78,6 +84,9 @@ export const VoiceRecorder = () => {
       });
 
       if (fnError) throw fnError;
+
+      // Clean up uploaded file after processing
+      await supabase.storage.from('recordings').remove([uploadData.path]);
 
       if (data?.minutes) {
         setMinutes(data.minutes);

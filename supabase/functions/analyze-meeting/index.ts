@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,20 +14,51 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const { audio, duration, meetingName, meetingDate } = body;
+    const { audioPath, duration, meetingName, meetingDate } = body;
 
-    if (!audio) {
-      throw new Error("No audio data provided");
+    if (!audioPath) {
+      throw new Error("No audio path provided");
     }
 
-    console.log(`Processing meeting audio, duration: ${duration}`);
+    console.log(`Processing meeting audio from storage, duration: ${duration}`);
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    // For audio analysis, we'll use Gemini's multimodal capabilities
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error("Supabase configuration missing");
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Download audio from storage
+    console.log(`Downloading audio from: ${audioPath}`);
+    const { data: audioData, error: downloadError } = await supabase.storage
+      .from('recordings')
+      .download(audioPath);
+
+    if (downloadError || !audioData) {
+      console.error("Download error:", downloadError);
+      throw new Error("Failed to download audio from storage");
+    }
+
+    // Convert to base64
+    const arrayBuffer = await audioData.arrayBuffer();
+    const uint8Array = new Uint8Array(arrayBuffer);
+    let binaryString = '';
+    for (let i = 0; i < uint8Array.length; i++) {
+      binaryString += String.fromCharCode(uint8Array[i]);
+    }
+    const base64Audio = btoa(binaryString);
+
+    console.log(`Audio downloaded, size: ${Math.round(uint8Array.length / 1024 / 1024)}MB`);
+
     const name = meetingName || 'Reunión';
     const date = meetingDate || new Date().toLocaleDateString('es-MX');
     
@@ -44,7 +76,7 @@ Reunión: ${name}
 Fecha: ${date}
 Duración: ${duration}`;
 
-    // Since we're working with audio, we'll send it as a data URL to Gemini
+    // Send to Gemini for analysis
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -68,7 +100,7 @@ Duración: ${duration}`;
               {
                 type: "image_url",
                 image_url: {
-                  url: `data:audio/webm;base64,${audio}`
+                  url: `data:audio/webm;base64,${base64Audio}`
                 }
               }
             ]
