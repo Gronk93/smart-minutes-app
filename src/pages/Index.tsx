@@ -7,16 +7,11 @@ const Index = () => {
       {/* Header */}
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container max-w-4xl mx-auto px-4 py-4">
-          <div className="flex items-center gap-3">
-            <img 
-              src={opexiaLogo} 
-              alt="OpexIA Logo" 
-              className="w-10 h-10 object-contain"
-            />
-            <div>
-              <h1 className="font-display text-xl font-bold">MinutAI</h1>
-              <p className="text-xs text-muted-foreground">by OpexIA</p>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+              <span className="text-primary-foreground font-bold text-sm">M</span>
             </div>
+            <h1 className="font-display text-xl font-bold">MinutAI</h1>
           </div>
         </div>
       </header>
@@ -73,9 +68,17 @@ const Index = () => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border/50 py-6 mt-16">
-        <div className="container max-w-4xl mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>MinutAI by OpexIA • Powered by AI</p>
+      <footer className="border-t border-border/50 py-8 mt-16">
+        <div className="container max-w-4xl mx-auto px-4 flex flex-col items-center gap-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>Powered by</span>
+            <img 
+              src={opexiaLogo} 
+              alt="OpexIA Logo" 
+              className="h-6 object-contain opacity-70 hover:opacity-100 transition-opacity"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground/60">© 2026 MinutAI</p>
         </div>
       </footer>
     </div>
