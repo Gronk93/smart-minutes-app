@@ -1,5 +1,6 @@
 import { VoiceRecorder } from '@/components/VoiceRecorder';
 import opexiaLogo from '@/assets/opexia-logo.png';
+import minutaiLogo from '@/assets/minutai-logo.png';
 
 const Index = () => {
   return (
@@ -7,11 +8,23 @@ const Index = () => {
       {/* Header */}
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container max-w-4xl mx-auto px-4 py-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-sm">M</span>
+          <div className="flex items-center justify-between">
+            {/* Main Logo */}
+            <div className="flex items-center gap-2">
+              <img 
+                src={minutaiLogo} 
+                alt="MinutAI Logo" 
+                className="h-8 object-contain"
+              />
+              <span className="text-xs text-muted-foreground">by OpexIA</span>
             </div>
-            <h1 className="font-display text-xl font-bold">MinutAI</h1>
+            
+            {/* OpexIA Logo */}
+            <img 
+              src={opexiaLogo} 
+              alt="OpexIA Logo" 
+              className="h-10 object-contain opacity-80 hover:opacity-100 transition-opacity"
+            />
           </div>
         </div>
       </header>
