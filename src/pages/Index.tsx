@@ -23,7 +23,7 @@ const Index = () => {
             <img 
               src={opexiaLogo} 
               alt="OpexIA Logo" 
-              className="h-10 object-contain opacity-80 hover:opacity-100 transition-opacity"
+              className="h-14 object-contain opacity-80 hover:opacity-100 transition-opacity"
             />
           </div>
         </div>
