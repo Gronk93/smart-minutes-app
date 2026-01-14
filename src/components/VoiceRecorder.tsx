@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Loader2, RotateCcw, Sparkles, Calendar, FileText } from 'lucide-react';
-import { useAudioRecorder } from '@/hooks/useAudioRecorder';
+import { Loader2, RotateCcw, Sparkles, Calendar, FileText, Mic, MonitorSpeaker, Monitor } from 'lucide-react';
+import { useAudioRecorder, AudioSource } from '@/hooks/useAudioRecorder';
 import { RecordButton } from './RecordButton';
 import { AudioWaveform } from './AudioWaveform';
 import { Timer } from './Timer';
 import { MeetingMinutes } from './MeetingMinutes';
 import { SendOptionsForm } from './SendOptionsForm';
+import { AudioSourceSelector } from './AudioSourceSelector';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +19,22 @@ const formatDate = (date: Date): string => {
   return `${day}-${month}-${year}`;
 };
 
+const getSourceLabel = (source: AudioSource) => {
+  switch (source) {
+    case 'microphone': return 'Micrófono';
+    case 'system': return 'Audio del Sistema';
+    case 'both': return 'Conferencia + Micrófono';
+  }
+};
+
+const getSourceIcon = (source: AudioSource) => {
+  switch (source) {
+    case 'microphone': return <Mic className="w-4 h-4" />;
+    case 'system': return <Monitor className="w-4 h-4" />;
+    case 'both': return <MonitorSpeaker className="w-4 h-4" />;
+  }
+};
+
 export const VoiceRecorder = () => {
   const {
     state,
@@ -25,6 +42,7 @@ export const VoiceRecorder = () => {
     duration,
     audioBlob,
     error,
+    audioSource,
     startRecording,
     stopRecording,
     resetRecording,
@@ -35,11 +53,17 @@ export const VoiceRecorder = () => {
   const [minutes, setMinutes] = useState<string | null>(null);
   const [meetingName, setMeetingName] = useState('');
   const [recordingDate, setRecordingDate] = useState<string>('');
+  const [showSourceSelector, setShowSourceSelector] = useState(false);
   const { toast } = useToast();
 
-  const handleStartRecording = () => {
+  const handleShowSourceSelector = () => {
+    setShowSourceSelector(true);
+  };
+
+  const handleSourceSelect = (source: AudioSource) => {
+    setShowSourceSelector(false);
     setRecordingDate(formatDate(new Date()));
-    startRecording();
+    startRecording(source);
   };
 
   const handleAnalyze = async () => {
@@ -57,10 +81,8 @@ export const VoiceRecorder = () => {
     setState('processing');
 
     try {
-      // Generate unique filename
       const fileName = `audio_${Date.now()}_${Math.random().toString(36).substring(7)}.webm`;
       
-      // Upload audio to Supabase Storage
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('recordings')
         .upload(fileName, audioBlob, {
@@ -73,7 +95,6 @@ export const VoiceRecorder = () => {
         throw new Error('Error al subir el audio');
       }
 
-      // Call edge function with the storage path
       const { data, error: fnError } = await supabase.functions.invoke('analyze-meeting', {
         body: { 
           audioPath: uploadData.path,
@@ -85,7 +106,6 @@ export const VoiceRecorder = () => {
 
       if (fnError) throw fnError;
 
-      // Clean up uploaded file after processing
       await supabase.storage.from('recordings').remove([uploadData.path]);
 
       if (data?.minutes) {
@@ -115,6 +135,7 @@ export const VoiceRecorder = () => {
     setMinutes(null);
     setMeetingName('');
     setRecordingDate('');
+    setShowSourceSelector(false);
   };
 
   const isRecording = state === 'recording';
@@ -142,6 +163,14 @@ export const VoiceRecorder = () => {
           </span>
         </div>
 
+        {/* Audio Source Badge - shown when recording or has recording */}
+        {(isRecording || hasRecording) && (
+          <div className="flex items-center justify-center gap-2 text-muted-foreground">
+            {getSourceIcon(audioSource)}
+            <span className="text-sm font-medium">{getSourceLabel(audioSource)}</span>
+          </div>
+        )}
+
         {/* Date Display - shown when recording or has recording */}
         {(isRecording || hasRecording) && recordingDate && (
           <div className="flex items-center justify-center gap-2 text-muted-foreground">
@@ -160,12 +189,17 @@ export const VoiceRecorder = () => {
         {/* Waveform */}
         <AudioWaveform isActive={isRecording} className="justify-center" />
 
-        {/* Record Button - only show when idle and no recording */}
-        {isIdle && (
+        {/* Audio Source Selector */}
+        {showSourceSelector && isIdle && !isRecording && (
+          <AudioSourceSelector onSelect={handleSourceSelect} />
+        )}
+
+        {/* Start Recording Button - only show when idle, no recording, and not showing selector */}
+        {isIdle && !showSourceSelector && (
           <div className="flex justify-center">
             <RecordButton 
               state={state}
-              onStart={handleStartRecording}
+              onStart={handleShowSourceSelector}
               onStop={stopRecording}
             />
           </div>
@@ -176,7 +210,7 @@ export const VoiceRecorder = () => {
           <div className="flex justify-center">
             <RecordButton 
               state={state}
-              onStart={handleStartRecording}
+              onStart={handleShowSourceSelector}
               onStop={stopRecording}
             />
           </div>
@@ -242,7 +276,7 @@ export const VoiceRecorder = () => {
         )}
 
         {/* Instructions */}
-        {isIdle && (
+        {isIdle && !showSourceSelector && (
           <p className="text-sm text-muted-foreground max-w-sm mx-auto">
             Presiona el botón para iniciar la grabación de tu reunión. 
             Puedes grabar hasta 4 horas de audio.
