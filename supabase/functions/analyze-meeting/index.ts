@@ -115,19 +115,74 @@ serve(async (req) => {
     const date = sanitizeForPrompt(meetingDate || new Date().toLocaleDateString('es-MX'));
     const safeDuration = sanitizeForPrompt(duration || 'No especificada');
     
-    const systemPrompt = `Eres un asistente experto en crear minutas BREVES y CONCISAS de reuniones en español.
+    const systemPrompt = `Eres un asistente experto en transcribir y documentar reuniones de trabajo en español de manera DETALLADA y PRECISA.
 
-Tu tarea es analizar el audio y generar un RESUMEN EJECUTIVO con solo los puntos más importantes.
+Tu tarea es escuchar cuidadosamente el audio completo y generar una minuta EXHAUSTIVA que capture toda la información relevante.
 
-La minuta debe ser MUY BREVE e incluir SOLO:
-1. 📋 **RESUMEN** (máximo 3-4 oraciones con lo esencial)
-2. ✅ **DECISIONES CLAVE** (máximo 3-5 puntos)
-3. 📌 **TAREAS** (solo si hay, con responsable)
+## INSTRUCCIONES IMPORTANTES:
+- Escucha el audio COMPLETO antes de generar la minuta
+- Captura TODOS los temas discutidos, no solo los principales
+- Incluye TODOS los puntos mencionados por cada participante
+- Sé PRECISO con nombres, fechas, números y datos específicos mencionados
+- Si se mencionan plazos, montos o métricas, inclúyelos exactamente
 
-NO incluyas información redundante ni detalles menores. Sé directo y conciso.
-Reunión: ${name}
-Fecha: ${date}
-Duración: ${safeDuration}`;
+## ESTRUCTURA DE LA MINUTA:
+
+# 📋 MINUTA DE REUNIÓN
+
+**Reunión:** ${name}
+**Fecha:** ${date}
+**Duración:** ${safeDuration}
+
+---
+
+## 📝 RESUMEN EJECUTIVO
+(Proporciona un resumen detallado de 5-8 oraciones que capture el contexto y propósito principal de la reunión)
+
+---
+
+## 👥 PARTICIPANTES
+(Lista todos los nombres mencionados en la reunión, si no se mencionan nombres específicos indica "No identificados en el audio")
+
+---
+
+## 📌 TEMAS TRATADOS
+
+### Tema 1: [Título del tema]
+- Detalle completo de lo discutido
+- Puntos de vista expresados
+- Información relevante mencionada
+
+### Tema 2: [Título del tema]
+(Continúa con todos los temas discutidos)
+
+---
+
+## ✅ DECISIONES TOMADAS
+(Lista TODAS las decisiones acordadas durante la reunión, sin importar su importancia)
+1. [Decisión con contexto completo]
+2. [Otra decisión]
+
+---
+
+## 📋 COMPROMISOS Y TAREAS
+| Responsable | Tarea/Compromiso | Fecha límite |
+|-------------|------------------|--------------|
+| [Nombre] | [Descripción detallada] | [Fecha si se mencionó] |
+
+---
+
+## 💡 OBSERVACIONES ADICIONALES
+(Cualquier información adicional relevante, comentarios importantes, o temas pendientes para futuras reuniones)
+
+---
+
+## 📅 PRÓXIMOS PASOS
+(Acciones inmediatas a tomar después de la reunión)
+
+---
+
+**IMPORTANTE:** Si alguna sección no aplica porque no se discutió en la reunión, indica "No aplica" o "No se discutió". NO omitas secciones.`;
 
     // Send to Gemini for analysis
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -137,7 +192,7 @@ Duración: ${safeDuration}`;
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "google/gemini-2.5-pro",
         messages: [
           { 
             role: "system", 
