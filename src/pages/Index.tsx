@@ -1,4 +1,5 @@
 import { VoiceRecorder } from '@/components/VoiceRecorder';
+import { Linkedin, Facebook, Instagram } from 'lucide-react';
 import opexiaLogo from '@/assets/opexia-logo.png';
 import minutaiLogo from '@/assets/minutai-logo.png';
 
@@ -168,7 +169,38 @@ const Index = () => {
 
       {/* Footer */}
       <footer className="border-t border-border/50 py-8 mt-16">
-        <div className="container max-w-4xl mx-auto px-4 flex flex-col items-center gap-4">
+        <div className="container max-w-4xl mx-auto px-4 flex flex-col items-center gap-6">
+          {/* Social Media Links */}
+          <div className="flex items-center gap-4">
+            <a
+              href="https://www.linkedin.com/company/opexia"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-10 h-10 rounded-full bg-muted/50 hover:bg-primary/20 flex items-center justify-center transition-all hover:scale-110"
+              aria-label="LinkedIn"
+            >
+              <Linkedin className="w-5 h-5 text-muted-foreground hover:text-primary" />
+            </a>
+            <a
+              href="https://www.facebook.com/opexia"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-10 h-10 rounded-full bg-muted/50 hover:bg-primary/20 flex items-center justify-center transition-all hover:scale-110"
+              aria-label="Facebook"
+            >
+              <Facebook className="w-5 h-5 text-muted-foreground hover:text-primary" />
+            </a>
+            <a
+              href="https://www.instagram.com/opexia"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-10 h-10 rounded-full bg-muted/50 hover:bg-primary/20 flex items-center justify-center transition-all hover:scale-110"
+              aria-label="Instagram"
+            >
+              <Instagram className="w-5 h-5 text-muted-foreground hover:text-primary" />
+            </a>
+          </div>
+          
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span>Powered by</span>
             <img 
