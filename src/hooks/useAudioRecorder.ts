@@ -109,11 +109,11 @@ export const useAudioRecorder = () => {
         combinedStream = destination.stream;
       }
 
-      // Configurar MediaRecorder con bitrate bajo optimizado para voz
-      // 32kbps es suficiente para voz clara y reduce significativamente el tamaño
+      // Configurar MediaRecorder con bitrate muy bajo optimizado para voz
+      // 16kbps es calidad de WhatsApp - perfecta para voz, ~7MB/hora
       const mediaRecorder = new MediaRecorder(combinedStream, {
         mimeType: 'audio/webm;codecs=opus',
-        audioBitsPerSecond: 32000 // 32kbps - óptimo para voz, ~15MB/hora
+        audioBitsPerSecond: 16000 // 16kbps - calidad voz, ~7MB/hora, 2hrs = ~14MB
       });
       
       mediaRecorderRef.current = mediaRecorder;
