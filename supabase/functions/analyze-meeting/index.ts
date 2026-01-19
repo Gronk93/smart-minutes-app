@@ -89,12 +89,18 @@ serve(async (req) => {
       );
     }
 
-    // Check file size (limit to 50MB)
-    const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+    // Check file size (limit to 20MB to stay within edge function memory limits)
+    // Base64 encoding increases size by ~33%, and we need headroom for processing
+    const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+    const fileSizeMB = Math.round(audioData.size / 1024 / 1024 * 10) / 10;
+    console.log(`File size: ${fileSizeMB}MB`);
+    
     if (audioData.size > MAX_FILE_SIZE) {
-      console.error(`File too large: ${audioData.size} bytes`);
+      console.error(`File too large: ${fileSizeMB}MB (max: 20MB)`);
       return new Response(
-        JSON.stringify({ error: "Audio file exceeds maximum size limit" }),
+        JSON.stringify({ 
+          error: `El archivo de audio es muy grande (${fileSizeMB}MB). El máximo permitido es 20MB. Intenta con una grabación más corta (aproximadamente 30-40 minutos máximo).` 
+        }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

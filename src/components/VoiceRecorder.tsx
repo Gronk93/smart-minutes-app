@@ -119,12 +119,29 @@ export const VoiceRecorder = () => {
         throw new Error('No se recibió respuesta del análisis');
       }
 
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error analyzing meeting:', err);
       setState('idle');
+      
+      // Extract error message from the response
+      let errorMessage = "Hubo un problema al procesar la grabación. Intenta de nuevo.";
+      
+      if (err?.context?.body) {
+        try {
+          const errorData = JSON.parse(err.context.body);
+          if (errorData?.error) {
+            errorMessage = errorData.error;
+          }
+        } catch {
+          // Keep default message
+        }
+      } else if (err?.message) {
+        errorMessage = err.message;
+      }
+      
       toast({
         title: "Error al analizar",
-        description: "Hubo un problema al procesar la grabación. Intenta de nuevo.",
+        description: errorMessage,
         variant: "destructive",
       });
     }
