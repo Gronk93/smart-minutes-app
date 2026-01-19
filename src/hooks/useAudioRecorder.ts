@@ -109,8 +109,11 @@ export const useAudioRecorder = () => {
         combinedStream = destination.stream;
       }
 
+      // Configurar MediaRecorder con bitrate bajo optimizado para voz
+      // 32kbps es suficiente para voz clara y reduce significativamente el tamaño
       const mediaRecorder = new MediaRecorder(combinedStream, {
-        mimeType: 'audio/webm;codecs=opus'
+        mimeType: 'audio/webm;codecs=opus',
+        audioBitsPerSecond: 32000 // 32kbps - óptimo para voz, ~15MB/hora
       });
       
       mediaRecorderRef.current = mediaRecorder;
