@@ -10,7 +10,6 @@ import { AudioSourceSelector } from './AudioSourceSelector';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
 
 const formatDate = (date: Date): string => {
   const day = String(date.getDate()).padStart(2, '0');
@@ -81,32 +80,30 @@ export const VoiceRecorder = () => {
     setState('processing');
 
     try {
-      const fileName = `audio_${Date.now()}_${Math.random().toString(36).substring(7)}.webm`;
-      
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('recordings')
-        .upload(fileName, audioBlob, {
-          contentType: 'audio/webm',
-          upsert: false
-        });
+      // Enviar el audio directo al backend (sin guardarlo)
+      const formData = new FormData();
+      formData.append('audio', audioBlob, `audio_${Date.now()}.webm`);
+      formData.append('duration', formatDuration(duration));
+      formData.append('meetingName', meetingName.trim());
+      formData.append('meetingDate', recordingDate);
 
-      if (uploadError) {
-        console.error('Upload error:', uploadError);
-        throw new Error('Error al subir el audio');
-      }
-
-      const { data, error: fnError } = await supabase.functions.invoke('analyze-meeting', {
-        body: { 
-          audioPath: uploadData.path,
-          duration: formatDuration(duration),
-          meetingName: meetingName.trim(),
-          meetingDate: recordingDate,
+      const resp = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analyze-meeting-direct`,
+        {
+          method: 'POST',
+          headers: {
+            // Función pública: usamos la llave publicable como credencial
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: formData,
         }
-      });
+      );
 
-      if (fnError) throw fnError;
-
-      await supabase.storage.from('recordings').remove([uploadData.path]);
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data?.error || 'Error al transcribir/procesar el audio');
+      }
 
       if (data?.minutes) {
         setMinutes(data.minutes);
@@ -125,17 +122,8 @@ export const VoiceRecorder = () => {
       
       // Extract error message from the response
       let errorMessage = "Hubo un problema al procesar la grabación. Intenta de nuevo.";
-      
-      if (err?.context?.body) {
-        try {
-          const errorData = JSON.parse(err.context.body);
-          if (errorData?.error) {
-            errorMessage = errorData.error;
-          }
-        } catch {
-          // Keep default message
-        }
-      } else if (err?.message) {
+
+      if (err?.message) {
         errorMessage = err.message;
       }
       
