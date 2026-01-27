@@ -46,48 +46,63 @@ export const useAudioRecorder = () => {
 
       } else if (source === 'system') {
         // Solo audio del sistema (pantalla/pestaña)
-        const displayStream = await navigator.mediaDevices.getDisplayMedia({
-          video: true, // Requerido para obtener audio del sistema
-          audio: {
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: false,
+        try {
+          const displayStream = await navigator.mediaDevices.getDisplayMedia({
+            video: true, // Requerido para obtener audio del sistema
+            audio: true
+          });
+          
+          // Detener la pista de video, solo necesitamos audio
+          displayStream.getVideoTracks().forEach(track => track.stop());
+          
+          const audioTracks = displayStream.getAudioTracks();
+          if (audioTracks.length === 0) {
+            displayStream.getTracks().forEach(track => track.stop());
+            throw new Error('NO_AUDIO_SHARED');
           }
-        });
-        
-        // Detener la pista de video, solo necesitamos audio
-        displayStream.getVideoTracks().forEach(track => track.stop());
-        
-        const audioTracks = displayStream.getAudioTracks();
-        if (audioTracks.length === 0) {
-          throw new Error('No se pudo capturar el audio del sistema. Asegúrate de seleccionar "Compartir audio" al elegir la pantalla.');
+          
+          streamsRef.current.push(displayStream);
+          combinedStream = new MediaStream(audioTracks);
+        } catch (err: any) {
+          if (err.message === 'NO_AUDIO_SHARED') {
+            throw new Error('No se detectó audio. Selecciona una PESTAÑA del navegador (no pantalla completa) y marca "Compartir audio de la pestaña".');
+          }
+          throw err;
         }
-        
-        streamsRef.current.push(displayStream);
-        combinedStream = new MediaStream(audioTracks);
 
       } else {
         // Ambos: micrófono + audio del sistema
-        const [micStream, displayStream] = await Promise.all([
-          navigator.mediaDevices.getUserMedia({ 
-            audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-            } 
-          }),
-          navigator.mediaDevices.getDisplayMedia({
+        // Primero obtenemos el mic para tenerlo listo
+        const micStream = await navigator.mediaDevices.getUserMedia({ 
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          } 
+        });
+        
+        let displayStream: MediaStream;
+        try {
+          displayStream = await navigator.mediaDevices.getDisplayMedia({
             video: true,
-            audio: {
-              echoCancellation: false,
-              noiseSuppression: false,
-              autoGainControl: false,
-            }
-          })
-        ]);
+            audio: true
+          });
+        } catch (err) {
+          // Si cancela la selección, limpiar mic
+          micStream.getTracks().forEach(track => track.stop());
+          throw err;
+        }
 
         // Detener video track
         displayStream.getVideoTracks().forEach(track => track.stop());
+        
+        const displayAudioTracks = displayStream.getAudioTracks();
+        
+        // Si no hay audio del sistema, aún podemos grabar solo el mic
+        // pero avisamos al usuario
+        if (displayAudioTracks.length === 0) {
+          console.warn('No system audio detected, recording microphone only');
+        }
         
         streamsRef.current.push(micStream, displayStream);
 
@@ -98,7 +113,6 @@ export const useAudioRecorder = () => {
         const micSource = audioContext.createMediaStreamSource(micStream);
         micSource.connect(destination);
 
-        const displayAudioTracks = displayStream.getAudioTracks();
         if (displayAudioTracks.length > 0) {
           const displaySource = audioContext.createMediaStreamSource(
             new MediaStream(displayAudioTracks)
@@ -146,12 +160,14 @@ export const useAudioRecorder = () => {
 
     } catch (err: any) {
       stopAllStreams();
-      if (err.name === 'NotAllowedError') {
-        setError('Permiso denegado. Por favor, permite el acceso y selecciona "Compartir audio".');
-      } else if (err.message?.includes('audio del sistema')) {
+      if (err.name === 'NotAllowedError' || err.name === 'AbortError') {
+        setError('Permiso denegado o cancelado. Intenta de nuevo.');
+      } else if (err.message?.includes('No se detectó audio') || err.message?.includes('PESTAÑA')) {
         setError(err.message);
+      } else if (err.name === 'NotFoundError') {
+        setError('No se encontró dispositivo de audio. Verifica tu micrófono.');
       } else {
-        setError('No se pudo iniciar la grabación. Verifica los permisos del navegador.');
+        setError('Error al iniciar grabación. Para conferencias: selecciona una PESTAÑA y marca "Compartir audio".');
       }
       console.error('Error accessing media:', err);
     }
